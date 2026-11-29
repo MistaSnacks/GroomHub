@@ -4,6 +4,7 @@ import Image from "next/image";
 import { MapPin, ArrowRight, CheckCircle, ImageSquare } from "@phosphor-icons/react/dist/ssr";
 import { BadgePill } from "./badge-pill";
 import { ListingImage } from "./listing-image";
+import { SeoUnfrozen } from "./seo-unfrozen";
 import { getServiceLabel, getSpecialtyLabel } from "@/lib/tags";
 import { isUsableListingImage } from "@/lib/images";
 import type { BusinessListing, ListingCardData, NormalizedListing } from "@/lib/types";
@@ -180,7 +181,7 @@ export function ListingCard({ listing, index = 0, compact = false, variant = "ve
               href={`/groomer/${listing.slug}`}
               className="flex flex-1 items-center justify-center border border-brand-primary/25 text-brand-primary hover:bg-brand-primary hover:text-white text-xs font-medium rounded-xl transition-all h-9"
             >
-              View Profile
+              View<SeoUnfrozen><span className="sr-only"> {listing.name}</span></SeoUnfrozen> Profile
               <ArrowRight weight="bold" className="w-3 h-3 ml-1" />
             </Link>
             {listing.website && (

@@ -31,8 +31,10 @@ const groomer = (cityName: string, state: string, isMobile = false): LinkContext
   isMobile,
 });
 
+const MOBILE_SPECIALTIES = new Set(["fear-free", "reactive-dogs", "special-needs", "senior-pets", "small-dogs", "large-dogs"]);
+
 const everyContext: LinkContext[] = [
-  { kind: "mobile-hub" },
+  { kind: "mobile-city" },
   city("Seattle", "WA", true),
   city("Spokane", "WA", true),
   groomer("Portland", "OR", true),
@@ -79,15 +81,16 @@ test("a mobile groomer in a metro city links the mobile guide, not the cost guid
 
 test("the mobile guide shows only in mobile contexts", () => {
   const allowed = (ctx: LinkContext) =>
-    ctx.kind === "mobile-hub" ||
+    ctx.kind === "mobile-city" ||
     (ctx.kind === "city" && ctx.hasMobile) ||
     (ctx.kind === "groomer" && ctx.isMobile) ||
-    (ctx.kind === "service" && (ctx.slug === "mobile-grooming" || ctx.slug === "dog-bath"));
+    (ctx.kind === "service" && (ctx.slug === "mobile-grooming" || ctx.slug === "dog-bath")) ||
+    (ctx.kind === "specialty" && MOBILE_SPECIALTIES.has(ctx.slug));
   for (const ctx of everyContext) {
     const hasMobileLink = guideLinksFor(ctx, ALL_LIVE).some((l) => l.slug === MOBILE);
     if (hasMobileLink) assert.ok(allowed(ctx), `unexpected mobile guide link in ${JSON.stringify(ctx)}`);
   }
-  assert.ok(guideLinksFor({ kind: "mobile-hub" }, ALL_LIVE).some((l) => l.slug === MOBILE));
+  assert.ok(guideLinksFor({ kind: "mobile-city" }, ALL_LIVE).some((l) => l.slug === MOBILE));
   assert.ok(!guideLinksFor({ kind: "service", slug: "self-wash" }, ALL_LIVE).some((l) => l.slug === MOBILE));
 });
 
@@ -117,8 +120,8 @@ test("service and specialty pages follow the plan", () => {
   assert.deepEqual(slugs("service", "ear-cleaning"), [COST, "dog-ear-cleaning-grooming-guide"]);
   assert.deepEqual(slugs("service", "boarding"), []);
   assert.deepEqual(slugs("service", "daycare"), []);
-  assert.deepEqual(slugs("specialty", "reactive-dogs"), ["grooming-anxious-dogs-stress-free-guide"]);
-  assert.deepEqual(slugs("specialty", "large-dogs"), [COST]);
+  assert.deepEqual(slugs("specialty", "reactive-dogs"), ["grooming-anxious-dogs-stress-free-guide", MOBILE]);
+  assert.deepEqual(slugs("specialty", "large-dogs"), [COST, MOBILE]);
   assert.deepEqual(slugs("specialty", "not-a-specialty"), []);
 });
 
@@ -138,4 +141,14 @@ test("every sentence has exactly one link slot and a plain voice", () => {
       assert.doesNotMatch(link.sentence + link.anchor, /[–—]|furry friend/i);
     }
   }
+});
+
+test("city guide anchors vary and the frozen Portland anchor stays the same", () => {
+  const mobileAnchor = (name: string, state: string) =>
+    guideLinksFor(city(name, state, true), ALL_LIVE).find((link) => link.slug === MOBILE)?.anchor;
+
+  assert.equal(mobileAnchor("Seattle", "WA"), "mobile dog grooming prices by size");
+  assert.equal(mobileAnchor("Spokane", "WA"), "what mobile groomers charge by dog size");
+  assert.equal(mobileAnchor("Portland", "OR"), "mobile dog grooming prices by size");
+  assert.equal(costAnchor(guideLinksFor(groomer("Tacoma", "WA"), ALL_LIVE)), "how Seattle-area grooming prices compare");
 });

@@ -11,12 +11,16 @@ export interface ProfileDescriptionInput {
 /** What the About section shows when a listing has no description. */
 export const ABOUT_FALLBACK = "Contact this groomer to confirm services, availability, and pricing.";
 
+export function removeImageFileNames(text: string): string {
+  return text.replace(/\b(?:[\w.%~-]+\/)*[\w%~.-]+\.(?:avif|bmp|gif|heic|ico|jpe?g|png|svg|tiff?|webp)(?![\w-]|\.[\w])/gi, "");
+}
+
 /** Strip URLs, image refs, markdown artifacts, and excessive whitespace from scraped data. */
 export function sanitizeProfileText(text: string): string {
-  return text
+  return removeImageFileNames(text
     .replace(/\(?\bhttps?:\/\/[^\s)]+\)?/gi, "")
     .replace(/!\[.*?\]\(.*?\)/g, "")
-    .replace(/\[([^\]]*)\]\(.*?\)/g, "$1")
+    .replace(/\[([^\]]*)\]\(.*?\)/g, "$1"))
     .replace(/[#*_~`]+/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
