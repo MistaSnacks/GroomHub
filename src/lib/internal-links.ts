@@ -1,4 +1,6 @@
 import { getMetroTier } from "./city-pricing";
+import { buildCityPath, stateSlugFromAbbr } from "./geography";
+import { SEO_FROZEN_PATHS } from "./seo-utils";
 
 export const GUIDE_SLUGS = [
   "dog-grooming-cost-seattle-portland-2026",
@@ -31,7 +33,7 @@ export type LinkContext =
   | { kind: "groomer"; state: string; citySlug: string; cityName: string; isMobile: boolean }
   | { kind: "service"; slug: string }
   | { kind: "specialty"; slug: string }
-  | { kind: "mobile-hub" };
+  | { kind: "mobile-city" };
 
 const COST = "dog-grooming-cost-seattle-portland-2026";
 const MOBILE = "mobile-dog-grooming-cost-guide";
@@ -41,6 +43,16 @@ function guide(slug: GuideSlug, anchor: string, sentence: string): GuideLink {
 }
 
 const MOBILE_COST_ANCHOR = "mobile dog grooming cost";
+const CITY_MOBILE_ANCHORS = ["mobile dog grooming prices by size", "what mobile groomers charge by dog size"];
+
+function cityMobileAnchor(state: string, citySlug: string): string {
+  if (SEO_FROZEN_PATHS.has(buildCityPath(stateSlugFromAbbr(state), citySlug))) return CITY_MOBILE_ANCHORS[0];
+  let hash = 0;
+  for (const ch of citySlug) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return CITY_MOBILE_ANCHORS[hash % CITY_MOBILE_ANCHORS.length];
+}
+
+const MOBILE_AT_HOME = guide(MOBILE, "what a mobile groomer charges", `Prefer grooming at your door? See ${LINK_TOKEN}.`);
 
 /** Home page cards, in order. The cards use each post's title as the anchor. */
 const HOME_GUIDES: readonly GuideSlug[] = [COST, MOBILE, "dog-nail-trimming-cost-guide", "how-much-to-tip-dog-groomer"];
@@ -96,15 +108,19 @@ const SPECIALTY_LINKS: Readonly<Record<string, readonly GuideLink[]>> = {
   ],
   "fear-free": [
     guide("grooming-anxious-dogs-stress-free-guide", "grooming anxious dogs", `For ways to keep a visit calm, see our guide to ${LINK_TOKEN}.`),
+    MOBILE_AT_HOME,
   ],
   "reactive-dogs": [
     guide("grooming-anxious-dogs-stress-free-guide", "grooming anxious dogs", `For ways to lower stress at the salon, see our guide to ${LINK_TOKEN}.`),
+    MOBILE_AT_HOME,
   ],
   "special-needs": [
     guide("grooming-anxious-dogs-stress-free-guide", "grooming anxious dogs", `For tips that make grooming easier on a nervous dog, see our guide to ${LINK_TOKEN}.`),
+    MOBILE_AT_HOME,
   ],
   "senior-pets": [
     guide("senior-dog-grooming-budget-guide", "senior dog grooming on a budget", `Planning for an older dog? See our guide to ${LINK_TOKEN}.`),
+    MOBILE_AT_HOME,
   ],
   "puppy-specialist": [
     guide("puppy-first-grooming-guide", "puppy first grooming guide", `New puppy? Read our ${LINK_TOKEN} before the first visit.`),
@@ -120,9 +136,11 @@ const SPECIALTY_LINKS: Readonly<Record<string, readonly GuideLink[]>> = {
   ],
   "small-dogs": [
     guide(COST, "small dog grooming prices", `For typical prices by dog size, see ${LINK_TOKEN}.`),
+    MOBILE_AT_HOME,
   ],
   "large-dogs": [
     guide(COST, "large dog grooming prices", `For typical prices by dog size, see ${LINK_TOKEN}.`),
+    MOBILE_AT_HOME,
   ],
 };
 
@@ -150,7 +168,7 @@ function linksFor(ctx: LinkContext): readonly GuideLink[] {
         guide(COST, cityCostAnchor(ctx.state, ctx.citySlug, ctx.cityName), `For a closer look at prices, see ${LINK_TOKEN}.`),
       ];
       if (ctx.hasMobile) {
-        links.push(guide(MOBILE, "mobile dog grooming prices by size", `Thinking about a groomer who comes to you? See ${LINK_TOKEN}.`));
+        links.push(guide(MOBILE, cityMobileAnchor(ctx.state, ctx.citySlug), `Thinking about a groomer who comes to you? See ${LINK_TOKEN}.`));
       }
       return links;
     }
@@ -164,14 +182,17 @@ function linksFor(ctx: LinkContext): readonly GuideLink[] {
         const area = metro === "seattle" ? "Seattle" : "Portland";
         return [guide(COST, `how much a groom costs around ${area}`, `To compare prices, see ${LINK_TOKEN}.`)];
       }
+      if (ctx.state === "WA" && getMetroTier(ctx.cityName) === "tacoma") {
+        return [guide(COST, "how Seattle-area grooming prices compare", `To compare nearby prices, see ${LINK_TOKEN}.`)];
+      }
       return [];
     }
     case "service":
       return SERVICE_LINKS[ctx.slug] ?? [];
     case "specialty":
       return SPECIALTY_LINKS[ctx.slug] ?? [];
-    case "mobile-hub":
-      return [guide(MOBILE, "how much mobile dog grooming costs", `Before you book, see ${LINK_TOKEN} by dog size.`)];
+    case "mobile-city":
+      return [guide(MOBILE, "mobile grooming rates by dog size", `Before you book a groomer who comes to you, see ${LINK_TOKEN}.`)];
   }
 }
 

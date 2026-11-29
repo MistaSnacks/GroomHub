@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { profileMetaDescription } from "@/lib/profile-description";
+import { profileMetaDescription, sanitizeProfileText } from "@/lib/profile-description";
 
 const spokane = { name: "4 Paws Grooming", city: "Spokane", state: "WA" };
 const bend = { name: "Bo", city: "Bend", state: "OR" };
@@ -42,4 +42,11 @@ test("profile description stays within the 155 char limit", () => {
       assert.ok(out.length <= 155, `${out.length}: ${out}`);
     }
   }
+});
+
+test("the profile sanitizer removes scraped image filenames", () => {
+  assert.equal(sanitizeProfileText("mpblogocolorwhite.png Family-run salon."), "Family-run salon.");
+  assert.equal(sanitizeProfileText("Full grooms photo_1.JPG and nail trims"), "Full grooms and nail trims");
+  assert.equal(sanitizeProfileText("images/logo.webp"), "");
+  assert.equal(sanitizeProfileText("Ask for the PNG file"), "Ask for the PNG file");
 });

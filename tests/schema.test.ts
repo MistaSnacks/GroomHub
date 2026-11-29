@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localBusinessSchema, itemListSchema, cityFaqSchema, cityPageSchema } from "@/lib/schema";
+import { blogPostSchema, organizationSchema, streetLine, localBusinessSchema, itemListSchema, cityFaqSchema, cityPageSchema } from "@/lib/schema";
 import type { NormalizedListing } from "@/lib/types";
 
 function listing(overrides: Partial<NormalizedListing> = {}): NormalizedListing {
@@ -57,4 +57,61 @@ test("itemListSchema caps at 20 and cityPageSchema has a single @context", () =>
 test("cityFaqSchema drops blank pairs", () => {
   const s = cityFaqSchema([{ question: "Q", answer: "" }, { question: "", answer: "A" }, { question: " Q2 ", answer: " A2 " }]);
   assert.deepEqual(s.mainEntity.map((m) => m.name), ["Q2"]);
+});
+
+test("streetLine removes only trailing location details", () => {
+  assert.equal(streetLine("1 Main St, Seattle, WA 98101", "Seattle", "WA", "98101"), "1 Main St");
+  assert.equal(streetLine("1 Main St, Suite 4, Seattle, wa, 98101, USA", "Seattle", "WA", "98101"), "1 Main St, Suite 4");
+  assert.equal(streetLine("500 Harbor", "Bend", "OR", "97701"), "500 Harbor");
+  assert.equal(streetLine("Seattle, WA", "Seattle", "WA", null), "");
+  assert.equal(streetLine("Park Ave, St. Helens, OR 97051-1212", "St. Helens", "OR"), "Park Ave");
+  assert.equal(streetLine("Park Ave, StX Helens, OR", "St. Helens", "OR"), "Park Ave, StX Helens");
+});
+
+test("organization schema uses the raster logo", () => {
+  assert.deepEqual(organizationSchema().logo, {
+    "@type": "ImageObject",
+    url: "https://groomlocal.com/icon-512.png",
+    width: 512,
+    height: 512,
+  });
+});
+
+test("city schema preserves the frozen Portland street address", () => {
+  const address = "25 Main St, Portland, OR 97201";
+  const shop = listing({ address, city: "Portland", state: "OR", zip: "97201" });
+  const frozen = JSON.stringify(cityPageSchema([shop], "Portland", "OR", "or", "portland"));
+  assert.ok(frozen.includes(address));
+  assert.ok(!JSON.stringify(itemListSchema([shop], "Test")).includes(address));
+});
+
+test("blog schema links the known author and keeps other author identities distinct", () => {
+  const post = {
+    id: "sample",
+    slug: "sample",
+    title: "Sample guide",
+    excerpt: "",
+    category: "guides",
+    date: "2026-01-01",
+    dateModified: null,
+    readTime: "1 min",
+    image: null,
+    tags: [],
+    content: "",
+    body: [],
+    sections: [],
+  };
+  const schemaAuthor = (name: string) => blogPostSchema({ ...post, author: { name, avatar: null, bio: "" } }).author;
+
+  assert.deepEqual(schemaAuthor("Camren McMath"), {
+    "@type": "Person",
+    name: "Camren McMath",
+    url: "https://groomlocal.com/about#who-runs-groomlocal",
+  });
+  assert.deepEqual(schemaAuthor("GroomLocal"), {
+    "@type": "Organization",
+    name: "GroomLocal",
+    url: "https://groomlocal.com",
+  });
+  assert.deepEqual(schemaAuthor("Other Author"), { "@type": "Person", name: "Other Author" });
 });

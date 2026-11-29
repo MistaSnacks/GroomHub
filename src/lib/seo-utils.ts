@@ -76,3 +76,16 @@ export const CITY_INDEX_MIN_LISTINGS = 3;
  * to them exactly as they were. Remove an entry only when the harness clears it.
  */
 export const SEO_FROZEN_PATHS: ReadonlySet<string> = new Set(["/dog-grooming/or/portland"]);
+
+/** Shorten the business name first so the title keeps its city and state. */
+export function profileTitle(name: string, city: string, state: string, maxLen = 47): string {
+  const location = `${city}, ${state}`;
+  const suffix = ` | ${location}`;
+  const full = `${name}${suffix} Groomer`;
+  if (full.length <= maxLen) return full;
+
+  const nameLimit = maxLen - suffix.length;
+  if (nameLimit < 1) return location;
+  const shortName = nameLimit > 3 ? clampTitle(name, nameLimit) : name.slice(0, nameLimit);
+  return `${shortName}${suffix}`;
+}

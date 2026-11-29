@@ -43,7 +43,7 @@ export const getBlogPosts = cache(async (category?: string, publishedOnly = fals
   const posts = records.map(p => ({
     id: p._id, slug: clean(p.slug), title: p.title || "Untitled guide", excerpt: p.excerpt || "",
     category: clean(p.category), topic: clean(p.topic?.slug),
-    author: {name: p.author?.name || "GroomLocal", bio: p.authorBio || p.author?.bio || "", avatar: portraits.get(p.author?._id || "") || null},
+    author: {name: clean(p.author?.name).trim() || "GroomLocal", bio: p.authorBio || p.author?.bio || "", avatar: portraits.get(p.author?._id || "") || null},
     date: clean(p.date), dateModified: clean(p.dateModified) || null,
     readTime: p.readTime || `${Math.max(1, Math.ceil((plainText(p.body)+sectionText(p.sections)).split(/\s+/).length / 220))} min read`,
     image: imageUrl(p.heroImage), imageAlt: p.heroAlt || p.title,

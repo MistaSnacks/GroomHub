@@ -2,9 +2,28 @@
 import type { NormalizedListing } from "./types";
 import type { BlogPostFull } from "./blog";
 import { getServiceTag } from "./tags";
+import { removeImageFileNames } from "./profile-description";
+import { SEO_FROZEN_PATHS } from "./seo-utils";
 import { hoursUnconfirmed } from "./listing-facts";
 
 const BASE_URL = "https://groomlocal.com";
+const LOGO = { "@type": "ImageObject", url: `${BASE_URL}/icon-512.png`, width: 512, height: 512 };
+const ORGANIZATION_SAME_AS: readonly string[] = [];
+
+export function streetLine(address: string, city?: string | null, state?: string | null, zip?: string | null): string {
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let street = address.trim().replace(/(?:^|,\s*)(?:USA?|United States(?: of America)?)$/i, "");
+  if (zip?.trim()) {
+    street = street.replace(new RegExp(`(?:^|[,\\s]+)${escape(zip.trim())}$`), "");
+  }
+  if (state?.trim()) {
+    street = street.replace(new RegExp(`(?:^|[,\\s]+)${escape(state.trim())}(?:[,\\s]+\\d{5}(?:-\\d{4})?)?$`, "i"), "");
+  }
+  if (city?.trim()) {
+    street = street.replace(new RegExp(`(?:^|,\\s*)${escape(city.trim())}$`, "i"), "");
+  }
+  return street.replace(/[,\s]+$/, "").trim();
+}
 
 /** Validate that a string looks like a valid URL */
 function isValidUrl(url: string): boolean {
@@ -37,7 +56,7 @@ function safeWebsiteUrl(url: string | undefined | null): string | undefined {
 function sanitizeDescription(text: string | null | undefined): string | undefined {
   if (!text) return undefined;
   let clean = text.replace(/https?:\/\/\S+/g, "").trim();
-  clean = clean.replace(/<[^>]*>/g, "").trim();
+  clean = removeImageFileNames(clean.replace(/<[^>]*>/g, "")).trim();
   clean = clean.replace(/\s+/g, " ").trim();
   if (clean.length < 20) return undefined;
   if (clean.length > 300) clean = clean.substring(0, 297) + "...";
@@ -66,7 +85,8 @@ export function localBusinessSchema(listing: NormalizedListing) {
     "@type": "PostalAddress",
     addressCountry: "US",
   };
-  if (listing.address?.trim()) address.streetAddress = listing.address.trim();
+  const street = streetLine(listing.address ?? "", listing.city, listing.state, listing.zip);
+  if (street) address.streetAddress = street;
   if (listing.city?.trim()) address.addressLocality = listing.city.trim();
   if (listing.state?.trim()) address.addressRegion = listing.state.trim();
   if (listing.zip?.trim()) address.postalCode = listing.zip.trim();
@@ -183,8 +203,9 @@ export function organizationSchema() {
     "@type": "Organization",
     name: "GroomLocal",
     url: BASE_URL,
-    logo: `${BASE_URL}/icon.svg`,
-    description: "The Pacific Northwest's most trusted pet grooming directory.",
+    logo: LOGO,
+    description: "A directory of grooming businesses in Washington and Oregon.",
+    ...(ORGANIZATION_SAME_AS.length ? { sameAs: ORGANIZATION_SAME_AS } : {}),
     areaServed: [
       { "@type": "AdministrativeArea", name: "Washington" },
       { "@type": "AdministrativeArea", name: "Oregon" },
@@ -206,7 +227,8 @@ export function cityPageSchema(
     { name: stateAbbr === "WA" ? "Washington" : "Oregon", href: `/dog-grooming/${statePath}` },
     { name: cityName, href: `/dog-grooming/${statePath}/${citySlug}` },
   ]);
-  const itemList = itemListSchema(listings, `Dog Groomers in ${cityName}, ${stateAbbr}`);
+  const frozen = SEO_FROZEN_PATHS.has(`/dog-grooming/${statePath}/${citySlug}`);
+  const itemList = itemListSchema(listings, `Dog Groomers in ${cityName}, ${stateAbbr}`, { preserveAddress: frozen });
 
   const { "@context": _bc, ...breadcrumbBody } = breadcrumb;
   const { "@context": _il, ...itemListBody } = itemList;
@@ -324,7 +346,8 @@ export function servicePageSchema(
 
 export function itemListSchema(
   listings: NormalizedListing[],
-  name: string
+  name: string,
+  { preserveAddress = false } = {},
 ) {
   return {
     "@context": "https://schema.org",
@@ -343,7 +366,10 @@ export function itemListSchema(
           "@type": "PostalAddress",
           addressCountry: "US",
         };
-        if (listing.address.trim()) address.streetAddress = listing.address.trim();
+        const street = preserveAddress
+          ? listing.address.trim()
+          : streetLine(listing.address, listing.city, listing.state, listing.zip);
+        if (street) address.streetAddress = street;
         if (listing.city?.trim()) address.addressLocality = listing.city.trim();
         if (listing.state?.trim()) address.addressRegion = listing.state.trim();
         item.address = address;
@@ -395,18 +421,18 @@ export function blogPostSchema(
     datePublished: post.date,
     dateModified: post.dateModified || post.date,
     inLanguage: "en-US",
-    author: {
-      "@type": "Person",
-      name: post.author.name,
-    },
+    author: post.author.name === "GroomLocal"
+      ? { "@type": "Organization", name: "GroomLocal", url: BASE_URL }
+      : {
+          "@type": "Person",
+          name: post.author.name,
+          ...(post.author.name === "Camren McMath" ? { url: `${BASE_URL}/about#who-runs-groomlocal` } : {}),
+        },
     publisher: {
       "@type": "Organization",
       name: "GroomLocal",
       url: BASE_URL,
-      logo: {
-        "@type": "ImageObject",
-        url: `${BASE_URL}/icon.svg`,
-      },
+      logo: LOGO,
     },
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -443,10 +469,7 @@ export function blogListingSchema(
       "@type": "Organization",
       name: "GroomLocal",
       url: BASE_URL,
-      logo: {
-        "@type": "ImageObject",
-        url: `${BASE_URL}/icon.svg`,
-      },
+      logo: LOGO,
     },
     hasPart: posts.map((post) => ({
       "@type": "BlogPosting",

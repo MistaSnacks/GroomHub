@@ -18,6 +18,9 @@ import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS } from "@/lib/seo
 import { CityPricingSection } from "@/components/city-pricing-section";
 import { getCityPricingBreakdown } from "@/lib/city-pricing";
 import { jsonLd } from "@/lib/json-ld";
+import { getLinkableBlogSlugs } from "@/lib/blog";
+import { guideLinksFor } from "@/lib/internal-links";
+import { GuideLinkSentence } from "@/components/guide-link";
 
 export const revalidate = 86400; // daily; saves refresh pages on demand (src/lib/refresh-listing-pages.ts)
 
@@ -75,12 +78,13 @@ export default async function MobileGroomingCityPage({ params }: Props) {
   if (!isValidStateSlug(state)) notFound();
   const stateAbbr = stateAbbrFromSlug(state);
 
-  const [listings, cityData, relatedCities, featuredListings, visiting] = await Promise.all([
+  const [listings, cityData, relatedCities, featuredListings, visiting, linkableSlugs] = await Promise.all([
     getListingsByServiceTag("mobile-grooming", city, stateAbbr),
     getCityBySlug(city, stateAbbr),
     getCitiesByState(stateAbbr),
     getFeaturedByCity(city, stateAbbr),
     getMobileGroomersVisitingCity(city, stateAbbr),
+    getLinkableBlogSlugs(),
   ]);
   const metroName = getMetroClusterForCity(city, stateAbbr)?.name ?? "";
 
@@ -90,6 +94,7 @@ export default async function MobileGroomingCityPage({ params }: Props) {
   const nearby = getNearbyCities(city, relatedCities, getMetroNeighborSlugs(city, stateAbbr), 6);
   const faqs = buildMobileGroomingFaqs(cityName, stateAbbr, listings.length);
   const hasListings = listings.length > 0;
+  const guideLinks = guideLinksFor({ kind: "mobile-city" }, linkableSlugs);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -114,6 +119,9 @@ export default async function MobileGroomingCityPage({ params }: Props) {
                 <MapPin weight="fill" className="w-4 h-4 text-brand-secondary" />
                 {listings.length} mobile groomers found
               </p>
+              {guideLinks.map((link) => (
+                <GuideLinkSentence key={link.slug} link={link} source="mobile-city-guide" className="mt-2 text-sm text-text-muted leading-relaxed" />
+              ))}
               <CityStatsBlock
               pose="mobile"
                 groomerCount={listings.length}

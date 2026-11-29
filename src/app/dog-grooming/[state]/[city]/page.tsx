@@ -355,15 +355,6 @@ export default async function CityPage({ params }: CityPageProps) {
                       <p className="text-xs text-text-muted leading-relaxed line-clamp-3">
                         {spot.description}
                       </p>
-                      {spot.rating && (
-                        <div className="mt-2 flex items-center gap-1">
-                          <span className="text-xs font-semibold text-brand-primary">{spot.rating}</span>
-                          <span className="text-xs text-text-muted">/ 5</span>
-                          {spot.reviewCount && (
-                            <span className="text-xs text-text-muted">({spot.reviewCount} reviews)</span>
-                          )}
-                        </div>
-                      )}
                     </div>
                   ))}
                 </div>

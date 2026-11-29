@@ -31,8 +31,8 @@ import { usableListingImages } from "@/lib/images";
 import { localBusinessSchema, breadcrumbSchema } from "@/lib/schema";
 import { stateSlugFromAbbr, stateNameFromAbbr } from "@/lib/geography";
 import { PageViewTracker } from "@/components/page-view-tracker";
-import { clampTitle } from "@/lib/seo-utils";
-import { ABOUT_FALLBACK, profileMetaDescription } from "@/lib/profile-description";
+import { profileTitle } from "@/lib/seo-utils";
+import { ABOUT_FALLBACK, profileMetaDescription, removeImageFileNames } from "@/lib/profile-description";
 import { profileIndexing, SEARCH_KEEP_SLUGS } from "@/lib/profile-indexing";
 import { jsonLd } from "@/lib/json-ld";
 import { TrackedLink } from "@/components/tracked-website-link";
@@ -67,17 +67,7 @@ export async function generateMetadata({
     text: listing.short_description || listing.description,
     showsPrices: listingShowsPrices(listing, harvestedPricesFor(listing.id)),
   });
-  // Build SEO title: try full format, then drop "Groomer", then truncate name
-  const suffix = ` | ${listing.city}, ${listing.state}`;
-  const fullTitle = `${listing.name}${suffix} Groomer`;
-  let title: string;
-  if (fullTitle.length <= 47) {
-    title = fullTitle;
-  } else if (`${listing.name}${suffix}`.length <= 47) {
-    title = `${listing.name}${suffix}`;
-  } else {
-    title = clampTitle(`${listing.name}${suffix}`);
-  }
+  const title = profileTitle(listing.name, listing.city, listing.state);
   const ogImage = `/api/og/groomer?slug=${encodeURIComponent(slug)}`;
   const { index } = profileIndexing(listing, harvestedPricesFor(listing.id), SEARCH_KEEP_SLUGS);
 
@@ -358,7 +348,7 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
                 About {listing.name}
               </h2>
               <p className="text-sm text-text-muted leading-relaxed mb-4 [overflow-wrap:anywhere]">
-                {listing.description || ABOUT_FALLBACK}
+                {removeImageFileNames(listing.description ?? "").trim() || ABOUT_FALLBACK}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {listing.year_established > 0 && (
