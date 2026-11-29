@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MagnifyingGlass, MapPin, ArrowRight } from "@phosphor-icons/react";
 import type { CityWithCount } from "@/lib/types";
 import { buildCityPath } from "@/lib/geography";
+import { SEO_FROZEN_PATHS } from "@/lib/seo-utils";
 
 interface CityPillGridProps {
   cities: CityWithCount[];
@@ -20,6 +21,7 @@ interface CityPillGridProps {
   highlightSlugs?: string[];
   ctaHref?: string;
   ctaLabel?: string;
+  renderAllLinks?: boolean;
 }
 
 export function CityPillGrid({
@@ -36,6 +38,7 @@ export function CityPillGrid({
   highlightSlugs,
   ctaHref,
   ctaLabel,
+  renderAllLinks = false,
 }: CityPillGridProps) {
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -49,6 +52,11 @@ export function CityPillGrid({
   const isSearching = query.trim().length > 0;
   const displayCities = isSearching || expanded ? filtered : filtered.slice(0, initialLimit);
   const hasMore = !isSearching && !expanded && filtered.length > initialLimit;
+
+  const shownSlugs = new Set(displayCities.map((city) => city.slug));
+  const renderedCities = renderAllLinks
+    ? cities.filter((city) => shownSlugs.has(city.slug) || !SEO_FROZEN_PATHS.has(buildCityPath(stateSlug, city.slug)))
+    : displayCities;
 
   return (
     <div className={`${cardBg} rounded-2xl p-6 md:p-8`}>
@@ -93,15 +101,16 @@ export function CityPillGrid({
       )}
 
       {/* Pills */}
-      {displayCities.length > 0 ? (
+      {renderedCities.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-5">
-          {displayCities.map((city) => {
+          {renderedCities.map((city) => {
             const isHighlighted = highlightSlugs?.includes(city.slug);
             return (
               <Link
                 key={city.slug}
                 href={buildCityPath(stateSlug, city.slug)}
-                className={`inline-flex items-center gap-1.5 rounded-full border bg-white hover:border-brand-accent/40 hover:shadow-sm transition-all group ${
+                prefetch={shownSlugs.has(city.slug) ? undefined : false}
+                className={`${shownSlugs.has(city.slug) ? "inline-flex" : "hidden"} items-center gap-1.5 rounded-full border bg-white hover:border-brand-accent/40 hover:shadow-sm transition-all group ${
                   isHighlighted
                     ? "border-brand-secondary/30 px-4 py-2.5"
                     : "border-border px-3 py-1.5"
@@ -146,7 +155,8 @@ export function CityPillGrid({
             </button>
           )}
         </div>
-      ) : (
+      )}
+      {displayCities.length === 0 && (
         <div className="text-center py-8 text-text-muted mb-5">
           <p className="text-sm">
             No cities matching &ldquo;{query}&rdquo; in {stateName}

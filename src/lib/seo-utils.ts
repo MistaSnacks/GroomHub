@@ -66,3 +66,13 @@ export function clampDescription(
   // Too short - return as-is, caller should build a better string
   return trimmed;
 }
+
+/** Index rule shared by dog, cat and mobile city pages: a city page is indexable with 3+ listings. */
+export const CITY_INDEX_MIN_LISTINGS = 3;
+
+/**
+ * Pages on a Search Console "suspect impressions" hold (SEO harness rule 6, finding P5,
+ * run 20261117T012104Z). Template changes leave these pages, their anchors and the links
+ * to them exactly as they were. Remove an entry only when the harness clears it.
+ */
+export const SEO_FROZEN_PATHS: ReadonlySet<string> = new Set(["/dog-grooming/or/portland"]);

@@ -120,6 +120,7 @@ export default async function StatePage({ params }: StatePageProps) {
               initialLimit={20}
               showSearch={true}
               highlightSlugs={TOP_CITIES}
+              renderAllLinks
             />
           ) : (
             <div className="text-center py-16 text-text-muted">

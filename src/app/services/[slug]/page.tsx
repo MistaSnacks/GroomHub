@@ -10,12 +10,12 @@ import {
   getServiceTag,
   SPECIALTY_TAGS,
 } from "@/lib/tags";
-import { STATES, stateSlugFromAbbr, buildCityPath, buildSpecialtyPath } from "@/lib/geography";
+import { STATES, stateSlugFromAbbr, buildCityPath, buildSpecialtyPath, buildServiceCityPath, buildServicePath } from "@/lib/geography";
 import { servicePageSchema } from "@/lib/schema";
 import { getServiceContent } from "@/lib/service-content";
 import { BandMaui, serviceMaui } from "@/components/band-maui";
 import { WaveDivider } from "@/components/wave-divider";
-import { clampDescription, clampTitle } from "@/lib/seo-utils";
+import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS, SEO_FROZEN_PATHS } from "@/lib/seo-utils";
 import { AnimatedSection, AnimatedItem } from "@/components/animated-section";
 import { GuideLinkSentence } from "@/components/guide-link";
 import { getLinkableBlogSlugs } from "@/lib/blog";
@@ -33,14 +33,26 @@ export async function generateStaticParams() {
   return SERVICE_TAGS.map((t) => ({ slug: t.slug }));
 }
 
+const VERTICAL_META = new Map([
+  ["cat-grooming", {
+    title: "Cat Groomers Near You in WA & OR",
+    description: "Find cat groomers across Washington and Oregon. Compare services and contact details for local groomers who work with cats.",
+  }],
+  ["mobile-grooming", {
+    title: "Mobile Dog Groomers in WA & OR",
+    description: "Find mobile dog groomers across Washington and Oregon. Compare services and contact details for groomers who come to your door.",
+  }],
+]);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const tag = getServiceTag(slug);
   if (!tag) return {};
 
-  const title = clampTitle(`${tag.label} Groomers in the PNW`);
+  const vertical = VERTICAL_META.get(slug);
+  const title = clampTitle(vertical?.title ?? `${tag.label} Groomers in the PNW`);
   const description = clampDescription(
-    `Browse dog groomers offering ${tag.label.toLowerCase()} across Washington and Oregon. Compare services and contact details on GroomLocal.`,
+    vertical?.description ?? `Browse dog groomers offering ${tag.label.toLowerCase()} across Washington and Oregon. Compare services and contact details on GroomLocal.`,
   );
 
   return {
@@ -83,6 +95,16 @@ function groupByStateAndCity(listings: NormalizedListing[]) {
   return stateMap;
 }
 
+function serviceCityHref(service: string, stateAbbr: string, city: string, count: number): string {
+  const state = stateSlugFromAbbr(stateAbbr);
+  const dogPath = buildCityPath(state, city);
+  if (SEO_FROZEN_PATHS.has(dogPath)) return `${dogPath}?services=${service}`;
+  if (VERTICAL_META.has(service) && count >= CITY_INDEX_MIN_LISTINGS) {
+    return buildServiceCityPath(service, state, city);
+  }
+  return dogPath;
+}
+
 export default async function ServiceLandingPage({ params }: Props) {
   const { slug } = await params;
 
@@ -98,6 +120,8 @@ export default async function ServiceLandingPage({ params }: Props) {
 
   // Related specialties (first 6)
   const relatedSpecialties = SPECIALTY_TAGS.slice(0, 6);
+  const serviceIndex = SERVICE_TAGS.findIndex((service) => service.slug === slug);
+  const siblingServices = [1, 2, 3, 4].map((offset) => SERVICE_TAGS[(serviceIndex + offset) % SERVICE_TAGS.length]);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -122,6 +146,7 @@ export default async function ServiceLandingPage({ params }: Props) {
             <Scissors weight="fill" className="w-8 h-8 text-brand-secondary" />
             <h1 className="lg:max-w-[min(62rem,calc(100%-9rem))] font-heading text-4xl md:text-5xl font-bold text-brand-primary">
               {tag.label}
+              {slug !== "nail-care" && <> <span className="text-brand-secondary">in Washington &amp; Oregon</span></>}
             </h1>
           </div>
           <p className="text-text-muted flex items-center gap-1.5 text-lg">
@@ -218,7 +243,7 @@ export default async function ServiceLandingPage({ params }: Props) {
                 {cities.map((city) => (
                   <Link
                     key={city.slug}
-                    href={`${buildCityPath(stateSlugFromAbbr(abbr), city.slug)}?services=${slug}`}
+                    href={serviceCityHref(slug, abbr, city.slug, city.count)}
                     className="flex items-center justify-between rounded-xl border border-border bg-white px-4 py-3 hover:border-brand-secondary/40 hover:shadow-md transition-all group"
                   >
                     <div className="flex items-center gap-2">
@@ -272,6 +297,19 @@ export default async function ServiceLandingPage({ params }: Props) {
               </AnimatedItem>
             ))}
           </AnimatedSection>
+        </div>
+      </section>
+
+      <section className="bg-bg pb-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="font-heading text-xl font-semibold text-brand-primary mb-4">Other Grooming Services</h2>
+          <div className="flex flex-wrap gap-3">
+            {siblingServices.map((service) => (
+              <Link key={service.slug} href={buildServicePath(service.slug)} className="rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-brand-primary hover:border-brand-accent/40">
+                {service.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

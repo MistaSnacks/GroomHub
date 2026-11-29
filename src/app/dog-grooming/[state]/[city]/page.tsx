@@ -7,14 +7,14 @@ import { CityListingsClient } from "@/components/city-listings-client";
 import { getListingsByCity, getCitiesByState, getCityBySlug, getFeaturedByCity, getCities, getMobileGroomersVisitingCity } from "@/lib/supabase/queries";
 import { FeaturedSection } from "@/components/featured-section";
 import { VisitingMobileGroomers } from "@/components/visiting-mobile-groomers";
-import { stateNameFromSlug, stateAbbrFromSlug, stateSlugFromAbbr, buildCityPath, getNearbyCities, isValidStateSlug } from "@/lib/geography";
+import { stateNameFromSlug, stateAbbrFromSlug, stateSlugFromAbbr, buildCityPath, buildServiceCityPath, getNearbyCities, isValidStateSlug } from "@/lib/geography";
 import { getMetroNeighbors, getMetroNeighborSlugs, getMetroClusterForCity } from "@/lib/metro-clusters";
 import { buildDogGroomingFaqs } from "@/lib/city-faqs";
 import { getEnrichedCityContent } from "@/lib/city-content";
 import { cityPageSchema } from "@/lib/schema";
 import { WaveDivider } from "@/components/wave-divider";
 import { AdSlot, ADS_ENABLED } from "@/components/ad-slot";
-import { clampDescription, clampTitle } from "@/lib/seo-utils";
+import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS, SEO_FROZEN_PATHS } from "@/lib/seo-utils";
 import { CityStatsBlock } from "@/components/city-stats-block";
 import { CityPricingSection } from "@/components/city-pricing-section";
 import { CityPublishedPricesSection } from "@/components/city-published-prices";
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
   const groomerCount = cityData?.groomer_count ?? 0;
   // Prevent indexing of thin city pages with fewer than 3 listings
-  const shouldIndex = groomerCount >= 3;
+  const shouldIndex = groomerCount >= CITY_INDEX_MIN_LISTINGS;
   const groomerText = groomerCount
     ? `${groomerCount} listed groomer${groomerCount !== 1 ? "s" : ""}`
     : "listed groomers";
@@ -126,6 +126,9 @@ export default async function CityPage({ params }: CityPageProps) {
   const nearby = getNearbyCities(city, relatedCities, getMetroNeighborSlugs(city, stateAbbr), 6);
 
   const hasMobile = visiting.length > 0 || listings.some((l) => l.service_tags.includes("mobile-grooming"));
+  const frozen = SEO_FROZEN_PATHS.has(buildCityPath(state, city));
+  const showCat = !frozen && listings.filter((listing) => listing.service_tags.includes("cat-grooming")).length >= CITY_INDEX_MIN_LISTINGS;
+  const showMobile = !frozen && listings.filter((listing) => listing.service_tags.includes("mobile-grooming")).length >= CITY_INDEX_MIN_LISTINGS;
   const guideLinks = guideLinksFor({ kind: "city", state: stateAbbr, citySlug: city, cityName, hasMobile }, linkableSlugs);
 
   const publishedPrices = cityPublishedPrices(stateAbbr, city);
@@ -468,6 +471,23 @@ export default async function CityPage({ params }: CityPageProps) {
                 how often you should groom your dog
               </Link>{" "}based on breed and coat type.
             </p>
+            {(showCat || showMobile) && (
+              <p className="text-text-muted text-sm leading-relaxed mt-3">
+                Also in {cityName}:{" "}
+                {showCat && (
+                  <Link href={buildServiceCityPath("cat-grooming", state, city)} className="text-brand-accent-ink underline hover:text-brand-primary">
+                    cat groomers in {cityName}, {stateAbbr}
+                  </Link>
+                )}
+                {showCat && showMobile && " and "}
+                {showMobile && (
+                  <Link href={buildServiceCityPath("mobile-grooming", state, city)} className="text-brand-accent-ink underline hover:text-brand-primary">
+                    mobile groomers serving {cityName}, {stateAbbr}
+                  </Link>
+                )}
+                .
+              </p>
+            )}
           </div>
         </div>
       </section>

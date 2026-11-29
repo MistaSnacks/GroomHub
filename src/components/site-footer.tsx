@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Heart } from "@phosphor-icons/react/dist/ssr";
+import { SeoUnfrozen } from "@/components/seo-unfrozen";
 
 export function SiteFooter() {
   return (
@@ -76,6 +77,11 @@ export function SiteFooter() {
               Company
             </p>
             <ul className="space-y-2">
+              <SeoUnfrozen>
+                <li><Link href="/services/cat-grooming" className="text-sm text-slate-700 hover:text-slate-900 transition-colors">Cat groomers by city</Link></li>
+                <li><Link href="/services/mobile-grooming" className="text-sm text-slate-700 hover:text-slate-900 transition-colors">Mobile groomers by city</Link></li>
+                <li><Link href="/pricing" className="text-sm text-slate-700 hover:text-slate-900 transition-colors">Listing pricing for groomers</Link></li>
+              </SeoUnfrozen>
               <li><Link href="/about" className="text-sm text-slate-700 hover:text-slate-900 transition-colors">About</Link></li>
               <li><Link href="/contact" className="text-sm text-slate-700 hover:text-slate-900 transition-colors">Contact</Link></li>
               <li><Link href="/for-groomers" className="text-sm text-slate-700 hover:text-slate-900 transition-colors">For Groomers</Link></li>

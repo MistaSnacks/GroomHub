@@ -126,6 +126,13 @@ export default async function ForGroomersPage() {
                 <span className="flex items-center gap-1.5"><Check weight="bold" className="text-brand-accent" /> {copy?.badges?.[1] ?? "No credit card required"}</span>
                 <span className="flex items-center gap-1.5"><Check weight="bold" className="text-brand-accent" /> {copy?.badges?.[2] ?? "Set up in 5 minutes"}</span>
               </div>
+              <p className="mt-6 text-sm text-text-muted">
+                Want the details first?{" "}
+                <Link href="/pricing" className="font-semibold text-brand-primary underline underline-offset-2 hover:text-brand-accent">
+                  Compare free and claimed listings
+                </Link>
+                .
+              </p>
             </div>
 
             <div className="flex-1 flex justify-center">

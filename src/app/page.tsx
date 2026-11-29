@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getHomeCopy, marketingMetadata } from "@/lib/cms/marketing";
 import { marketingSection, fillMarketingCounts } from "@/lib/marketing-copy";
 import { SnackboxOverlay } from "@/lib/cms/Overlay";
@@ -73,6 +74,14 @@ export default async function HomePage() {
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 text-center">
           <p className="text-text-muted text-base leading-relaxed">
             {fillMarketingCounts(copy?.overview ?? "GroomLocal lists {groomerCount} grooming businesses across {cityCount} cities in Washington and Oregon. Browse salons, mobile groomers, and self-wash stations, then contact the business directly. An Owner Confirmed badge means the owner manages the listing; it is not a safety inspection or credential check.",{groomerCount:totalCount.toLocaleString(),cityCount})}
+          </p>
+          <p className="mt-3 text-text-muted text-base leading-relaxed">
+            Looking for a cat groomer or a groomer who travels? Browse{" "}
+            <Link href="/services/cat-grooming" className="text-brand-accent-ink underline underline-offset-2 hover:text-brand-primary">cat groomers across Washington and Oregon</Link>
+            {" "}or{" "}
+            <Link href="/services/mobile-grooming" className="text-brand-accent-ink underline underline-offset-2 hover:text-brand-primary">mobile groomers who come to your door</Link>.
+            {" "}See{" "}
+            <Link href="/about" className="text-brand-accent-ink underline underline-offset-2 hover:text-brand-primary">who runs GroomLocal</Link> and how listings work.
           </p>
         </div>
       </section>

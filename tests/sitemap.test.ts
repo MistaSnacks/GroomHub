@@ -24,3 +24,11 @@ test("revalidate route refreshes /sitemap.xml instead of chunk 0", () => {
   assert.ok(src.includes('"/sitemap.xml"'));
   assert.ok(!src.includes('"/sitemap/0.xml"'));
 });
+
+test("every robots group blocks login and signup", () => {
+  const rules = robots().rules;
+  for (const rule of Array.isArray(rules) ? rules : [rules]) {
+    assert.ok(rule.disallow?.includes("/login"));
+    assert.ok(rule.disallow?.includes("/signup"));
+  }
+});
