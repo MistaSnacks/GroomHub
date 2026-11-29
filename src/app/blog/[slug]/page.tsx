@@ -165,7 +165,8 @@ export default async function BlogArticlePage({ params }: Props) {
                   alt={post.imageAlt || post.title}
                   width={700}
                   height={700}
-                  priority
+                  fetchPriority="high"
+                  loading="eager"
                   sizes="(max-width: 640px) 220px, (max-width: 768px) 280px, 350px"
                   className="w-[220px] sm:w-[280px] md:w-[350px] h-auto object-contain drop-shadow-xl z-20 relative"
                 />

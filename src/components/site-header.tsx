@@ -9,7 +9,6 @@ import { CaretDown, MagnifyingGlass, MapPin, PawPrint, X } from "@phosphor-icons
 import { NavMegaMenu } from "./nav-mega-menu";
 import { MobileNav } from "./mobile-nav";
 import type { CityWithCount } from "@/lib/types";
-import { createClient } from "@/lib/supabase/browser";
 import type { User } from "@supabase/supabase-js";
 
 interface SiteHeaderProps {
@@ -90,19 +89,47 @@ export function SiteHeader({ cities = [] }: SiteHeaderProps) {
   const solid = scrolled || searchOpen;
 
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
-      setAuthReady(true);
-    });
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setAuthReady(true);
-    });
+    async function syncAuth() {
+      const hasAuthCookie = /(?:^|;\s*)sb-[^=;]+-auth-token(?:\.\d+)?=/.test(document.cookie);
+      if (!hasAuthCookie) {
+        await Promise.resolve();
+        if (active) {
+          setUser(null);
+          setAuthReady(true);
+        }
+        return;
+      }
 
-    return () => subscription.unsubscribe();
-  }, []);
+      const { createClient } = await import("@/lib/supabase/browser");
+      if (!active) return;
+
+      const supabase = createClient();
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (active) {
+          setUser(session?.user ?? null);
+          setAuthReady(true);
+        }
+      });
+      unsubscribe = () => subscription.unsubscribe();
+
+      const { data } = await supabase.auth.getUser();
+      if (active) {
+        setUser(data.user);
+        setAuthReady(true);
+      }
+    }
+
+    void syncAuth().catch(() => {
+      if (active) setAuthReady(true);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -122,6 +149,7 @@ export function SiteHeader({ cities = [] }: SiteHeaderProps) {
   }, [megaOpen]);
 
   async function handleLogout() {
+    const { createClient } = await import("@/lib/supabase/browser");
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/");
