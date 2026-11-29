@@ -479,14 +479,14 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
                   )}
                 </div>
 
-                {listing.lat != null && listing.lng != null && (
+                {listing.lat && listing.lng ? (
                   <ProfileMap
                     lat={listing.lat}
                     lng={listing.lng}
                     name={listing.name}
                     address={listing.address || `${listing.city}, ${listing.state}`}
                   />
-                )}
+                ) : null}
                 {(listing.address || (listing.lat && listing.lng)) && (
                   <TrackedLink
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
