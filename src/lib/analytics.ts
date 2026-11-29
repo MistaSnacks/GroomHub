@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/supabase/client";
 import { isBotUserAgent } from "@/lib/bot-user-agent";
 
 const SESSION_KEY = "gl_session";
@@ -31,6 +30,7 @@ function isAutomatedBrowser(): boolean {
 async function logEvent(eventType: string, listingId: string) {
     if (isAutomatedBrowser()) return;
     try {
+        const { supabase } = await import("@/lib/supabase/client");
         await supabase.from("analytics_events").insert({
             event_type: eventType,
             listing_id: listingId,
@@ -55,6 +55,7 @@ export async function logClickAction(
 
 export async function logSearch(query: string, location?: string, resultsCount?: number) {
     try {
+        const { supabase } = await import("@/lib/supabase/client");
         await supabase.from("search_logs").insert({
             query,
             location: location || null,

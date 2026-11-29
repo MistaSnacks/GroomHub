@@ -4,6 +4,8 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2678400,
     localPatterns: [
       { pathname: "/maui-assets/dog-ear-cleaning-grooming-guide.png", search: "?v=maui-20260907-alpha2" },
       { pathname: "/maui-assets/maui-grooming-cost-blog.png", search: "?v=maui-20260907-four-limbs" },

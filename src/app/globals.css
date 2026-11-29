@@ -775,3 +775,26 @@ body:has(.auth-split) header[data-at-top] {
     font-weight: 600;
   }
 }
+
+@keyframes section-enter {
+  from {
+    opacity: 0.8;
+    transform: translate(var(--section-x, 0), var(--section-y, 0));
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-section-animation]:not([data-section-animation="stagger"]),
+  [data-section-animation="stagger"] [data-section-item] {
+    animation: section-enter 0.45s ease-out both;
+  }
+
+  [data-section-animation="slideLeft"] { --section-x: -20px; }
+  [data-section-animation="slideRight"] { --section-x: 20px; }
+  [data-section-animation="fadeUp"],
+  [data-section-item] { --section-y: 12px; }
+}

@@ -1,3 +1,4 @@
+import { ProfileMap } from "@/components/profile-map";
 import { listingPriceLabel } from "@/lib/listing-price";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -478,22 +479,14 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
                   )}
                 </div>
 
-                {/* Map embed */}
-                {listing.lat && listing.lng && (
-                  <div className="mt-4 rounded-xl overflow-hidden border border-border">
-                    <iframe
-                      width="100%"
-                      height="200"
-                      frameBorder="0"
-                      style={{ border: 0 }}
-                      referrerPolicy="no-referrer-when-downgrade"
-                      src={`https://maps.google.com/maps?q=${listing.lat},${listing.lng}&z=15&output=embed`}
-                      allowFullScreen
-                      title={`Map for ${listing.name}`}
-                      loading="lazy"
-                    />
-                  </div>
-                )}
+                {listing.lat && listing.lng ? (
+                  <ProfileMap
+                    lat={listing.lat}
+                    lng={listing.lng}
+                    name={listing.name}
+                    address={listing.address || `${listing.city}, ${listing.state}`}
+                  />
+                ) : null}
                 {(listing.address || (listing.lat && listing.lng)) && (
                   <TrackedLink
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(

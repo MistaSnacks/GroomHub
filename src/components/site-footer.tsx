@@ -19,7 +19,9 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="text-sm text-slate-700 leading-relaxed">
-              The Pacific Northwest&apos;s most trusted pet grooming directory. Find, compare, and book with confidence.
+              <SeoUnfrozen fallback="The Pacific Northwest's most trusted pet grooming directory. Find, compare, and book with confidence.">
+                A pet grooming directory for Washington and Oregon. Find and compare local groomers.
+              </SeoUnfrozen>
             </p>
           </div>
 
