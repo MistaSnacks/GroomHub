@@ -5,7 +5,7 @@ import { ensureCanonicalCityRoute } from "@/lib/city-route";
 import { CaretRight, MapPin, Van, Question } from "@phosphor-icons/react/dist/ssr";
 import { CityListingsClient } from "@/components/city-listings-client";
 import { getListingsByServiceTag, getCitiesByState, getCityBySlug, getFeaturedByCity, getMobileGroomersVisitingCity } from "@/lib/supabase/queries";
-import { stateAbbrFromSlug, stateNameFromSlug, getNearbyCities, buildServiceCityPath, buildCityPath, isValidStateSlug } from "@/lib/geography";
+import { stateAbbrFromSlug, getNearbyCities, buildServiceCityPath, buildCityPath, isValidStateSlug } from "@/lib/geography";
 import { getMetroNeighbors, getMetroNeighborSlugs, getMetroClusterForCity } from "@/lib/metro-clusters";
 import { buildMobileGroomingFaqs } from "@/lib/city-faqs";
 import { getEnrichedCityContent } from "@/lib/city-content";
@@ -14,7 +14,7 @@ import { FeaturedSection } from "@/components/featured-section";
 import { VisitingMobileGroomers } from "@/components/visiting-mobile-groomers";
 import { WaveDivider } from "@/components/wave-divider";
 import { CityStatsBlock } from "@/components/city-stats-block";
-import { clampDescription, clampTitle } from "@/lib/seo-utils";
+import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS } from "@/lib/seo-utils";
 import { CityPricingSection } from "@/components/city-pricing-section";
 import { getCityPricingBreakdown } from "@/lib/city-pricing";
 import { jsonLd } from "@/lib/json-ld";
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ogImage = `/api/og/city?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}&service=mobile`;
   const title = clampTitle(`Mobile Groomers in ${cityName}, ${stateAbbr}`);
   const description = clampDescription(`Find mobile dog groomers in ${cityName}, ${stateAbbr}. At-home grooming with fully equipped vans, no car ride stress. Compare prices on GroomLocal.`);
-  const shouldIndex = listings.length >= 3;
+  const shouldIndex = listings.length >= CITY_INDEX_MIN_LISTINGS;
 
   return {
     title,
@@ -74,7 +74,6 @@ export default async function MobileGroomingCityPage({ params }: Props) {
   const { state, city } = ensureCanonicalCityRoute("/mobile-grooming", raw.state, raw.city);
   if (!isValidStateSlug(state)) notFound();
   const stateAbbr = stateAbbrFromSlug(state);
-  const stateName = stateNameFromSlug(state);
 
   const [listings, cityData, relatedCities, featuredListings, visiting] = await Promise.all([
     getListingsByServiceTag("mobile-grooming", city, stateAbbr),
@@ -99,9 +98,7 @@ export default async function MobileGroomingCityPage({ params }: Props) {
           <nav className="flex flex-wrap items-center gap-1.5 text-xs text-brand-accent mb-5 font-semibold tracking-wide">
             <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
             <CaretRight weight="bold" className="w-3 h-3 text-text-muted" />
-            <Link href="/mobile-grooming" className="hover:text-brand-primary transition-colors">Mobile Grooming</Link>
-            <CaretRight weight="bold" className="w-3 h-3 text-text-muted" />
-            <span className="text-text-muted">{stateName}</span>
+            <Link href="/services/mobile-grooming" className="hover:text-brand-primary transition-colors">Mobile Grooming</Link>
             <CaretRight weight="bold" className="w-3 h-3 text-text-muted" />
             <span className="text-brand-primary">{cityName}</span>
           </nav>
@@ -236,9 +233,8 @@ export default async function MobileGroomingCityPage({ params }: Props) {
               listings,
               cityName,
               stateAbbr,
-              state,
-              city,
-              { name: "Mobile Grooming", path: "/mobile-grooming" },
+              buildServiceCityPath("mobile-grooming", state, city),
+              { name: "Mobile Grooming", path: "/services/mobile-grooming" },
               hasListings ? faqs : undefined,
               `Mobile Groomers in ${cityName}, ${stateAbbr}`
             )

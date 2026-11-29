@@ -111,7 +111,7 @@ export default function GetListedPage() {
                   href="/pricing"
                   className="text-sm font-semibold text-brand-primary underline underline-offset-2"
                 >
-                  Learn about groomer tools
+                  What a free GroomLocal listing includes
                 </Link>
               </div>
 

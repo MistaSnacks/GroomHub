@@ -6,24 +6,23 @@ import { STATES, stateSlugFromAbbr } from "@/lib/geography";
 import { getSitemapBlogPosts } from "@/lib/blog";
 import { harvestedPricesFor } from "@/lib/harvested-prices";
 import { profileIndexing, SEARCH_KEEP_SLUGS } from "@/lib/profile-indexing";
+import { CITY_INDEX_MIN_LISTINGS } from "@/lib/seo-utils";
 
 const BASE_URL = "https://groomlocal.com";
-const STATIC_LASTMOD = new Date("2026-09-02T00:00:00.000Z");
-const INDEX_THRESHOLD = 3;
 
 export const revalidate = 86400;
 
-function lastModFrom(value: unknown): Date {
+function lastModFrom(value: unknown): Date | undefined {
   if (typeof value === "string" && value) {
     const parsed = new Date(value);
     if (!Number.isNaN(parsed.getTime())) return parsed;
   }
-  return STATIC_LASTMOD;
+  return undefined;
 }
 
-function maxLastMod(dates: Date[]): Date {
-  if (dates.length === 0) return STATIC_LASTMOD;
-  return new Date(Math.max(...dates.map((d) => d.getTime())));
+function maxLastMod(dates: Date[]): Date | undefined {
+  if (dates.length === 0) return undefined;
+  return new Date(Math.max(...dates.map((date) => date.getTime())));
 }
 
 function cityKey(state: string, slug: string): string {
@@ -34,40 +33,35 @@ function cityKey(state: string, slug: string): string {
 // Child sitemaps (/sitemap/0..2.xml) sat pending in Search Console for months without being fetched.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
-    { url: BASE_URL, lastModified: STATIC_LASTMOD, changeFrequency: "daily", priority: 1.0 },
-    { url: `${BASE_URL}/dog-grooming`, lastModified: STATIC_LASTMOD, changeFrequency: "daily", priority: 0.9 },
-    { url: `${BASE_URL}/services`, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${BASE_URL}/specialties`, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${BASE_URL}/cat-grooming`, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${BASE_URL}/mobile-grooming`, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${BASE_URL}/for-groomers`, lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${BASE_URL}/pricing`, lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${BASE_URL}/get-listed`, lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${BASE_URL}/get-quotes`, lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${BASE_URL}/blog`, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${BASE_URL}/about`, lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${BASE_URL}/contact`, lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${BASE_URL}/privacy`, lastModified: STATIC_LASTMOD, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${BASE_URL}/terms`, lastModified: STATIC_LASTMOD, changeFrequency: "yearly", priority: 0.2 },
+    { url: BASE_URL, changeFrequency: "daily", priority: 1.0 },
+    { url: `${BASE_URL}/dog-grooming`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${BASE_URL}/services`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE_URL}/specialties`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE_URL}/for-groomers`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE_URL}/pricing`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE_URL}/get-listed`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE_URL}/get-quotes`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE_URL}/blog`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE_URL}/about`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${BASE_URL}/contact`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${BASE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${BASE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   const statePages: MetadataRoute.Sitemap = STATES.map((state) => ({
     url: `${BASE_URL}/dog-grooming/${state.slug}`,
-    lastModified: STATIC_LASTMOD,
     changeFrequency: "daily" as const,
     priority: 0.8,
   }));
 
   const servicePages: MetadataRoute.Sitemap = SERVICE_TAGS.map((tag) => ({
     url: `${BASE_URL}/services/${tag.slug}`,
-    lastModified: STATIC_LASTMOD,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
 
   const specialtyPages: MetadataRoute.Sitemap = SPECIALTY_TAGS.map((tag) => ({
     url: `${BASE_URL}/specialties/${tag.slug}`,
-    lastModified: STATIC_LASTMOD,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
@@ -118,13 +112,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       agg = { cat: 0, mobile: 0, lastMods: [] };
       aggs.set(key, agg);
     }
-    agg.lastMods.push(lastModFrom(listing.updated_at));
+    const lastMod = lastModFrom(listing.updated_at);
+    if (lastMod) agg.lastMods.push(lastMod);
     if (listing.service_tags.includes("cat-grooming")) agg.cat += 1;
     if (listing.service_tags.includes("mobile-grooming")) agg.mobile += 1;
   }
 
   const cityPages: MetadataRoute.Sitemap = cities
-    .filter((city) => city.groomer_count >= INDEX_THRESHOLD)
+    .filter((city) => city.groomer_count >= CITY_INDEX_MIN_LISTINGS)
     .map((city) => ({
       url: `${BASE_URL}/dog-grooming/${stateSlugFromAbbr(city.state_abbr)}/${city.slug}`,
       lastModified: maxLastMod(aggs.get(cityKey(city.state_abbr, city.slug))?.lastMods ?? []),
@@ -133,7 +128,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
   const catCityPages: MetadataRoute.Sitemap = cities
-    .filter((city) => (aggs.get(cityKey(city.state_abbr, city.slug))?.cat ?? 0) >= INDEX_THRESHOLD)
+    .filter((city) => (aggs.get(cityKey(city.state_abbr, city.slug))?.cat ?? 0) >= CITY_INDEX_MIN_LISTINGS)
     .map((city) => ({
       url: `${BASE_URL}/cat-grooming/${stateSlugFromAbbr(city.state_abbr)}/${city.slug}`,
       lastModified: maxLastMod(aggs.get(cityKey(city.state_abbr, city.slug))?.lastMods ?? []),
@@ -142,7 +137,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
   const mobileCityPages: MetadataRoute.Sitemap = cities
-    .filter((city) => (aggs.get(cityKey(city.state_abbr, city.slug))?.mobile ?? 0) >= INDEX_THRESHOLD)
+    .filter((city) => (aggs.get(cityKey(city.state_abbr, city.slug))?.mobile ?? 0) >= CITY_INDEX_MIN_LISTINGS)
     .map((city) => ({
       url: `${BASE_URL}/mobile-grooming/${stateSlugFromAbbr(city.state_abbr)}/${city.slug}`,
       lastModified: maxLastMod(aggs.get(cityKey(city.state_abbr, city.slug))?.lastMods ?? []),

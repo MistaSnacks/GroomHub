@@ -234,8 +234,7 @@ export function serviceCityPageSchema(
   listings: NormalizedListing[],
   cityName: string,
   stateAbbr: string,
-  statePath: string,
-  citySlug: string,
+  cityPath: string,
   hub: { name: string; path: string },
   faqs?: Array<{ question: string; answer: string }>,
   listName?: string
@@ -243,8 +242,7 @@ export function serviceCityPageSchema(
   const breadcrumb = breadcrumbSchema([
     { name: "Home", href: "/" },
     { name: hub.name, href: hub.path },
-    { name: stateAbbr === "WA" ? "Washington" : "Oregon", href: `${hub.path}/${statePath}` },
-    { name: cityName, href: `${hub.path}/${statePath}/${citySlug}` },
+    { name: `${cityName}, ${stateAbbr}`, href: cityPath },
   ]);
   const itemList = itemListSchema(
     listings,

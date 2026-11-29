@@ -14,7 +14,7 @@ import { STATES, stateSlugFromAbbr, buildCityPath, buildServicePath } from "@/li
 import { servicePageSchema } from "@/lib/schema";
 import { BandMaui, specialtyMaui } from "@/components/band-maui";
 import { WaveDivider } from "@/components/wave-divider";
-import { clampDescription, clampTitle } from "@/lib/seo-utils";
+import { clampDescription, clampTitle, SEO_FROZEN_PATHS } from "@/lib/seo-utils";
 import { AnimatedSection, AnimatedItem } from "@/components/animated-section";
 import { GuideLinkSentence } from "@/components/guide-link";
 import { getLinkableBlogSlugs } from "@/lib/blog";
@@ -89,6 +89,11 @@ function groupByStateAndCity(listings: NormalizedListing[]) {
   return stateMap;
 }
 
+function specialtyCityHref(specialty: string, stateAbbr: string, city: string): string {
+  const path = buildCityPath(stateSlugFromAbbr(stateAbbr), city);
+  return SEO_FROZEN_PATHS.has(path) ? `${path}?specialties=${specialty}` : path;
+}
+
 export default async function SpecialtyLandingPage({ params }: Props) {
   const { slug } = await params;
 
@@ -101,8 +106,8 @@ export default async function SpecialtyLandingPage({ params }: Props) {
 
   const schema = servicePageSchema(slug, tag.label, "specialty", listings);
 
-  // Related services (first 6)
-  const relatedServices = SERVICE_TAGS.slice(0, 6);
+  const specialtyIndex = SPECIALTY_TAGS.findIndex((specialty) => specialty.slug === slug);
+  const relatedServices = Array.from({ length: 6 }, (_, offset) => SERVICE_TAGS[(specialtyIndex * 6 + offset) % SERVICE_TAGS.length]);
   // Other specialties (exclude current)
   const otherSpecialties = SPECIALTY_TAGS.filter((s) => s.slug !== slug).slice(0, 6);
 
@@ -128,7 +133,7 @@ export default async function SpecialtyLandingPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-3">
             <PawPrint weight="fill" className="w-8 h-8 text-brand-secondary" />
             <h1 className="lg:max-w-[min(62rem,calc(100%-9rem))] font-heading text-4xl md:text-5xl font-bold text-brand-primary">
-              {tag.label}
+              {tag.label}: <span className="text-brand-secondary">Groomers in Washington &amp; Oregon</span>
             </h1>
           </div>
           <p className="text-text-muted flex items-center gap-1.5 text-lg">
@@ -163,7 +168,7 @@ export default async function SpecialtyLandingPage({ params }: Props) {
                   {cities.map((city) => (
                     <Link
                       key={city.slug}
-                      href={`${buildCityPath(stateSlugFromAbbr(abbr), city.slug)}?specialties=${slug}`}
+                      href={specialtyCityHref(slug, abbr, city.slug)}
                       className="flex items-center justify-between rounded-xl border border-border bg-white px-4 py-3 hover:border-brand-accent/40 hover:shadow-md transition-all group"
                     >
                       <div className="flex items-center gap-2">

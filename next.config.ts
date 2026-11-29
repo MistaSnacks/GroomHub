@@ -49,6 +49,16 @@ const nextConfig: NextConfig = {
         { source: `/claim/${from}/:path*`, destination: `/claim/${to}/:path*`, permanent: true },
       ]),
       {
+        source: "/:vertical(cat-grooming|mobile-grooming)",
+        destination: "/services/:vertical",
+        statusCode: 301,
+      },
+      {
+        source: "/:vertical(cat-grooming|mobile-grooming)/:state(wa|or)",
+        destination: "/services/:vertical",
+        statusCode: 301,
+      },
+      {
         source: "/dog-grooming",
         has: [{ type: "query", key: "service", value: "(?<service>.*)" }],
         destination: "/services/:service",

@@ -5,7 +5,7 @@ import { ensureCanonicalCityRoute } from "@/lib/city-route";
 import { CaretRight, MapPin, Cat, Question } from "@phosphor-icons/react/dist/ssr";
 import { CityListingsClient } from "@/components/city-listings-client";
 import { getListingsByServiceTag, getCitiesByState, getCityBySlug, getFeaturedByCity } from "@/lib/supabase/queries";
-import { stateAbbrFromSlug, stateNameFromSlug, getNearbyCities, buildServiceCityPath, buildCityPath, isValidStateSlug } from "@/lib/geography";
+import { stateAbbrFromSlug, getNearbyCities, buildServiceCityPath, buildCityPath, isValidStateSlug } from "@/lib/geography";
 import { getMetroNeighbors, getMetroNeighborSlugs } from "@/lib/metro-clusters";
 import { buildCatGroomingFaqs } from "@/lib/city-faqs";
 import { getEnrichedCityContent } from "@/lib/city-content";
@@ -13,7 +13,7 @@ import { serviceCityPageSchema } from "@/lib/schema";
 import { FeaturedSection } from "@/components/featured-section";
 import { WaveDivider } from "@/components/wave-divider";
 import { CityStatsBlock } from "@/components/city-stats-block";
-import { clampDescription, clampTitle } from "@/lib/seo-utils";
+import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS } from "@/lib/seo-utils";
 import { CityPricingSection } from "@/components/city-pricing-section";
 import { getCityPricingBreakdown } from "@/lib/city-pricing";
 import { jsonLd } from "@/lib/json-ld";
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ogImage = `/api/og/city?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}&service=cat`;
   const title = clampTitle(`Cat Groomers in ${cityName}, ${stateAbbr}`);
   const description = clampDescription(`Find cat groomers in ${cityName}, ${stateAbbr}. Browse feline-friendly salons with gentle handling and stress-free grooming. Compare services on GroomLocal.`);
-  const shouldIndex = listings.length >= 3;
+  const shouldIndex = listings.length >= CITY_INDEX_MIN_LISTINGS;
 
   return {
     title,
@@ -73,7 +73,6 @@ export default async function CatGroomingCityPage({ params }: Props) {
   const { state, city } = ensureCanonicalCityRoute("/cat-grooming", raw.state, raw.city);
   if (!isValidStateSlug(state)) notFound();
   const stateAbbr = stateAbbrFromSlug(state);
-  const stateName = stateNameFromSlug(state);
 
   const [listings, cityData, relatedCities, featuredListings] = await Promise.all([
     getListingsByServiceTag("cat-grooming", city, stateAbbr),
@@ -96,9 +95,7 @@ export default async function CatGroomingCityPage({ params }: Props) {
           <nav className="flex flex-wrap items-center gap-1.5 text-xs text-brand-accent mb-5 font-semibold tracking-wide">
             <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
             <CaretRight weight="bold" className="w-3 h-3 text-text-muted" />
-            <Link href="/cat-grooming" className="hover:text-brand-primary transition-colors">Cat Grooming</Link>
-            <CaretRight weight="bold" className="w-3 h-3 text-text-muted" />
-            <span className="text-text-muted">{stateName}</span>
+            <Link href="/services/cat-grooming" className="hover:text-brand-primary transition-colors">Cat Grooming</Link>
             <CaretRight weight="bold" className="w-3 h-3 text-text-muted" />
             <span className="text-brand-primary">{cityName}</span>
           </nav>
@@ -229,9 +226,8 @@ export default async function CatGroomingCityPage({ params }: Props) {
               listings,
               cityName,
               stateAbbr,
-              state,
-              city,
-              { name: "Cat Grooming", path: "/cat-grooming" },
+              buildServiceCityPath("cat-grooming", state, city),
+              { name: "Cat Grooming", path: "/services/cat-grooming" },
               hasListings ? faqs : undefined,
               `Cat Groomers in ${cityName}, ${stateAbbr}`
             )
