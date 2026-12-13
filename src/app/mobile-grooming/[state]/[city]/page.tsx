@@ -153,7 +153,7 @@ export default async function MobileGroomingCityPage({ params }: Props) {
 
           <CityPricingSection
             cityName={cityName}
-            pricing={getCityPricingBreakdown(cityName, "mobile-grooming")}
+            pricing={getCityPricingBreakdown(cityName, "mobile-grooming", stateAbbr)}
             serviceLabel="Mobile Grooming"
           />
 

@@ -7,7 +7,7 @@ import { SnackboxOverlay } from "@/lib/cms/Overlay";
 import { stegaClean } from "@/lib/cms/sdk";
 import { imageUrl } from "@/lib/cms/content";
 import { draftMode } from "next/headers";
-import { CaretRight, CalendarBlank, Clock, Tag } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight, CalendarBlank, Clock, Tag, MapPin, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import {
   getBlogPostBySlug,
   getBlogPosts,
@@ -41,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!post) return {};
 
   const ogImage = imageUrl(post.seo?.image) || post.image || "/og-image.png";
-  const title = stegaClean(post.seo?.title || post.title);
+  // Root layout applies "%s | GroomLocal", so strip any trailing brand suffix saved in CMS SEO titles.
+  const title = stegaClean(post.seo?.title || post.title).replace(/\s*\|\s*GroomLocal\s*$/i, "").trim();
   const desc = clampDescription(stegaClean(post.seo?.description || post.excerpt));
 
   return {
@@ -204,6 +205,62 @@ export default async function BlogArticlePage({ params }: Props) {
               </div>
             </div>
           )}
+
+          {/* Directory & Quotes Conversion Bridge */}
+          <aside className="mt-10 rounded-2xl border border-border bg-bg p-6 sm:p-7">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-accent-ink mb-2">
+              <MapPin weight="fill" className="w-4 h-4 text-brand-secondary" />
+              Washington &amp; Oregon Directory
+            </div>
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-brand-primary mb-2">
+              Compare local dog groomers and prices near you
+            </h2>
+            <p className="text-sm text-text-muted mb-5">
+              Browse local salons and mobile groomers across Washington and Oregon, compare published menu prices, or tell us what your dog needs.
+            </p>
+            <div className="flex flex-wrap gap-3 mb-5">
+              <Link
+                href="/dog-grooming"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary/90 transition-colors"
+              >
+                Browse PNW Groomers
+                <ArrowRight weight="bold" className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/get-quotes"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-border px-5 py-2.5 text-sm font-semibold text-brand-primary hover:border-brand-primary/40 transition-colors"
+              >
+                Request Local Grooming Quotes
+              </Link>
+              <Link
+                href="/services/mobile-grooming"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-border px-5 py-2.5 text-sm font-semibold text-brand-primary hover:border-brand-primary/40 transition-colors"
+              >
+                Mobile Dog Groomers
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              <span className="font-semibold text-brand-primary">Popular cities:</span>
+              {[
+                { label: "Seattle, WA", href: "/dog-grooming/wa/seattle" },
+                { label: "Tacoma, WA", href: "/dog-grooming/wa/tacoma" },
+                { label: "Lakewood, WA", href: "/dog-grooming/wa/lakewood" },
+                { label: "Vancouver, WA", href: "/dog-grooming/wa/vancouver" },
+                { label: "Spokane, WA", href: "/dog-grooming/wa/spokane" },
+                { label: "Eugene, OR", href: "/dog-grooming/or/eugene" },
+                { label: "Bend, OR", href: "/dog-grooming/or/bend" },
+                { label: "Bellingham, WA", href: "/dog-grooming/wa/bellingham" },
+              ].map((city) => (
+                <Link
+                  key={city.href}
+                  href={city.href}
+                  className="rounded-full bg-white px-3 py-1 font-medium text-brand-primary border border-border hover:border-brand-secondary transition-colors"
+                >
+                  {city.label}
+                </Link>
+              ))}
+            </div>
+          </aside>
 
           {/* Author Bio */}
           <div className="mt-8">

@@ -84,13 +84,21 @@ export async function getLinkableBlogSlugs(): Promise<ReadonlySet<string>> {
   }
 }
 
-/** Minimal blog fields for /sitemap.xml, cached daily so bots cannot trigger 15s rebuilds. */
+/** Minimal blog fields for /sitemap.xml, cached daily without pulling full article bodies or media includes. */
 export const getSitemapBlogPosts = unstable_cache(
-  async (): Promise<Array<{ slug: string; date: string; dateModified: string | null }>> =>
-    (await getBlogPosts(undefined, true))
-      .filter((post) => !post.seo?.noIndex)
-      .map(({ slug, date, dateModified }) => ({ slug, date, dateModified })),
-  ["sitemap-blog-posts-daily"],
+  async (): Promise<Array<{ slug: string; date: string; dateModified: string | null }>> => {
+    const records = await readCollection<Pick<CmsPost, "slug" | "date" | "dateModified" | "seo">>("blogPost", [], true);
+    return records
+      .map((post) => ({
+        slug: clean(post.slug),
+        date: clean(post.date),
+        dateModified: clean(post.dateModified) || null,
+        noIndex: Boolean(post.seo?.noIndex),
+      }))
+      .filter((post) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug) && !post.noIndex)
+      .map(({ slug, date, dateModified }) => ({ slug, date, dateModified }));
+  },
+  ["sitemap-blog-posts-daily-v2"],
   BLOG_POST_CACHE,
 );
 

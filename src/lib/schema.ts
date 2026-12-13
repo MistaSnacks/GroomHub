@@ -5,6 +5,7 @@ import { getServiceTag } from "./tags";
 import { removeImageFileNames } from "./profile-description";
 import { SEO_FROZEN_PATHS } from "./seo-utils";
 import { hoursUnconfirmed } from "./listing-facts";
+import { shouldShowHarvestedPrices, type HarvestedPriceSet } from "./harvested-prices";
 
 const BASE_URL = "https://groomlocal.com";
 const LOGO = { "@type": "ImageObject", url: `${BASE_URL}/icon-512.png`, width: 512, height: 512 };
@@ -73,7 +74,7 @@ function isValidTime(time: string): boolean {
   return /^\d{1,2}:\d{2}(:\d{2})?(\s?(AM|PM))?$/i.test(time);
 }
 
-export function localBusinessSchema(listing: NormalizedListing) {
+export function localBusinessSchema(listing: NormalizedListing, harvested?: HarvestedPriceSet | null) {
   const image = safeImageUrl(listing.images?.[0]);
   const validWebsite = safeWebsiteUrl(listing.website);
   const hours = hoursUnconfirmed(listing) ? [] : listing.hours?.filter(
@@ -167,6 +168,21 @@ export function localBusinessSchema(listing: NormalizedListing) {
         priceCurrency: "USD",
       },
     };
+  } else if (shouldShowHarvestedPrices(listing, harvested ?? null)) {
+    const amounts = harvested!.prices.map((p) => p.from).filter((n) => Number.isFinite(n) && n > 0);
+    if (amounts.length > 0) {
+      const minPrice = Math.min(...amounts);
+      const maxPrice = Math.max(...amounts);
+      schema.makesOffer = {
+        "@type": "Offer",
+        priceSpecification: {
+          "@type": "PriceSpecification",
+          minPrice,
+          ...(maxPrice > minPrice ? { maxPrice } : {}),
+          priceCurrency: "USD",
+        },
+      };
+    }
   }
 
   return schema;

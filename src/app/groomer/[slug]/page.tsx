@@ -35,7 +35,7 @@ import { profileTitle } from "@/lib/seo-utils";
 import { ABOUT_FALLBACK, profileMetaDescription, removeImageFileNames } from "@/lib/profile-description";
 import { profileIndexing, SEARCH_KEEP_SLUGS } from "@/lib/profile-indexing";
 import { jsonLd } from "@/lib/json-ld";
-import { TrackedLink } from "@/components/tracked-website-link";
+import { TrackedLink, TrackedWebsiteLink } from "@/components/tracked-website-link";
 import { GuideLinkSentence } from "@/components/guide-link";
 import { getLinkableBlogSlugs } from "@/lib/blog";
 import { guideLinksFor } from "@/lib/internal-links";
@@ -130,7 +130,7 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: jsonLd(localBusinessSchema(listing)),
+          __html: jsonLd(localBusinessSchema(listing, harvested)),
         }}
       />
       <script
@@ -210,11 +210,11 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
                   </span>
                 )}
                 {listing.website ? (
-                  <a href={listing.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-brand-accent hover:underline">
+                  <TrackedWebsiteLink href={listing.website} listingId={listing.id} className="flex items-center gap-1.5 text-brand-accent hover:underline">
                     <Globe weight="bold" className="h-4 w-4 shrink-0" />
                     {/^https?:\/\/(?:www\.|m\.)?facebook\.com(?:\/|$)/i.test(listing.website) ? "Facebook page" : "Website"}
                     <ArrowSquareOut weight="bold" className="h-3 w-3 shrink-0" />
-                  </a>
+                  </TrackedWebsiteLink>
                 ) : (
                   <span className="flex items-center gap-1.5 text-text-muted/50">
                     <Globe weight="bold" className="h-4 w-4" />
@@ -457,9 +457,9 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
                   {listing.website ? (
                     <p className="flex min-w-0 items-center gap-2">
                       <Globe weight="bold" className="w-4 h-4 shrink-0" />
-                      <a href={listing.website} target="_blank" rel="noopener noreferrer" className="min-w-0 text-brand-accent hover:underline break-all">
+                      <TrackedWebsiteLink href={listing.website} listingId={listing.id} className="min-w-0 text-brand-accent hover:underline break-all">
                         {listing.website.replace(/https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
-                      </a>
+                      </TrackedWebsiteLink>
                     </p>
                   ) : (
                     <p className="flex items-center gap-2 text-text-muted/50">
@@ -494,15 +494,14 @@ export default async function GroomerPage({ params }: GroomerPageProps) {
                 )}
 
                 {listing.booking_url && (
-                  <a
+                  <TrackedWebsiteLink
                     href={listing.booking_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    listingId={listing.id}
                     className="mt-4 flex items-center justify-center w-full px-4 py-2.5 rounded-full cta-gradient text-brand-primary font-semibold text-sm hover:opacity-90 transition-opacity"
                   >
                     <CalendarCheck weight="bold" className="w-4 h-4 mr-2" />
                     Book an Appointment
-                  </a>
+                  </TrackedWebsiteLink>
                 )}
               </div>
 
