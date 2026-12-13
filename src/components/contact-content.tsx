@@ -192,7 +192,7 @@ export function ContactContent() {
                 </div>
                 <p className="text-sm text-slate-800 mb-3">Claim your free listing and start connecting with local pet parents.</p>
                 <Link href="/for-groomers" className="inline-flex items-center px-4 py-2 rounded-full bg-brand-primary text-white text-sm font-semibold hover:bg-brand-primary/90 transition-colors">
-                  Learn More
+                  For Groomers
                 </Link>
               </div>
 

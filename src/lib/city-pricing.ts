@@ -51,19 +51,21 @@ const MOBILE_GROOMING_PRICES = {
 
 export type MetroTier = "seattle" | "portland" | "tacoma" | "default";
 
-export function getMetroTier(cityName: string): MetroTier {
+export function getMetroTier(cityName: string, stateAbbr?: string): MetroTier {
   const lower = cityName.toLowerCase();
-  if (SEATTLE_METRO.has(lower)) return "seattle";
-  if (PORTLAND_METRO.has(lower)) return "portland";
-  if (TACOMA_SOUTH_SOUND.has(lower)) return "tacoma";
+  const st = stateAbbr?.trim().toUpperCase();
+  if ((!st || st === "WA") && SEATTLE_METRO.has(lower)) return "seattle";
+  if ((!st || st === "OR") && PORTLAND_METRO.has(lower)) return "portland";
+  if ((!st || st === "WA") && TACOMA_SOUTH_SOUND.has(lower)) return "tacoma";
   return "default";
 }
 
 export function getCityPricingBreakdown(
   cityName: string,
-  serviceType: ServiceType
+  serviceType: ServiceType,
+  stateAbbr?: string
 ): PricingBreakdown {
-  const tier = getMetroTier(cityName);
+  const tier = getMetroTier(cityName, stateAbbr);
 
   switch (serviceType) {
     case "cat-grooming":

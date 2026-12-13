@@ -224,7 +224,7 @@ export function CityListingsInner({
                   href="/for-groomers"
                   className="inline-flex items-center px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-brand-primary hover:bg-surface transition-colors"
                 >
-                  Learn More
+                  For Groomers
                 </Link>
               </div>
             </div>

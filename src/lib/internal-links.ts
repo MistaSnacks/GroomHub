@@ -145,7 +145,7 @@ const SPECIALTY_LINKS: Readonly<Record<string, readonly GuideLink[]>> = {
 };
 
 function cityMetro(state: string, cityName: string): "seattle" | "portland" | null {
-  const tier = getMetroTier(cityName);
+  const tier = getMetroTier(cityName, state);
   if (tier === "seattle" && state === "WA") return "seattle";
   if (tier === "portland" && state === "OR") return "portland";
   return null;
@@ -182,7 +182,7 @@ function linksFor(ctx: LinkContext): readonly GuideLink[] {
         const area = metro === "seattle" ? "Seattle" : "Portland";
         return [guide(COST, `how much a groom costs around ${area}`, `To compare prices, see ${LINK_TOKEN}.`)];
       }
-      if (ctx.state === "WA" && getMetroTier(ctx.cityName) === "tacoma") {
+      if (ctx.state === "WA" && getMetroTier(ctx.cityName, ctx.state) === "tacoma") {
         return [guide(COST, "how Seattle-area grooming prices compare", `To compare nearby prices, see ${LINK_TOKEN}.`)];
       }
       return [];

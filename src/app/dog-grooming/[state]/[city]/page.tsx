@@ -377,7 +377,7 @@ export default async function CityPage({ params }: CityPageProps) {
       {publishedPrices && <CityPublishedPricesSection cityName={cityName} prices={publishedPrices} />}
       <CityPricingSection
         cityName={cityName}
-        pricing={getCityPricingBreakdown(cityName, "dog-grooming")}
+        pricing={getCityPricingBreakdown(cityName, "dog-grooming", stateAbbr)}
         serviceLabel="Dog Grooming"
         guideLinks={guideLinks}
         estimateOnly={publishedPrices !== null}

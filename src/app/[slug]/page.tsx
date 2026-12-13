@@ -7,23 +7,23 @@ import { MarketingBody, MarketingButtons } from "@/components/marketing-body";
 import { MarketingHeading } from "@/components/marketing-heading";
 
 type Props = { params: Promise<{slug:string}> };
-async function readPage(slug:string) {
-  if (RESERVED_MARKETING_SLUGS.has(slug)) notFound();
-  const copy = await getMarketingPage(slug);
-  if (!copy) notFound();
-  return copy;
+async function findPage(slug:string) {
+  if (RESERVED_MARKETING_SLUGS.has(slug)) return null;
+  return await getMarketingPage(slug);
 }
 
 export async function generateMetadata({params}:Props) {
   const {slug} = await params;
-  const copy = await readPage(slug);
+  const copy = await findPage(slug);
+  if (!copy) return {};
   const title = stegaClean(copy.title || "");
   const description = stegaClean(copy.intro || "");
   return marketingMetadata(copy,{title,description,alternates:{canonical:`/${slug}`},openGraph:{title,description,type:"website",url:`/${slug}`,siteName:"GroomLocal"},twitter:{card:"summary_large_image",title,description}});
 }
 
 export default async function MarketingPage({params}:Props) {
-  const copy = await readPage((await params).slug);
+  const copy = await findPage((await params).slug);
+  if (!copy) notFound();
   return <>
     {copy._id && <SnackboxOverlay documents={[{docId:copy._id,title:stegaClean(copy.title || "Page")}]} />}
     <section className="page-band relative"><div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">

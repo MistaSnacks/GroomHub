@@ -40,7 +40,9 @@ export function PromoClaimListing({copy}: {copy?: MarketingSection} = {}) {
                 href={copy?.secondaryCta?.href || "/for-groomers"}
                 className="inline-flex items-center justify-center px-8 py-4 rounded-full bg-brand-primary/10 text-brand-primary font-bold text-lg hover:bg-brand-primary/15 transition-all w-full sm:w-auto"
               >
-                {copy?.secondaryCta?.label ?? "Learn More"}
+                {copy?.secondaryCta?.label && !/^learn more$/i.test(copy.secondaryCta.label.trim())
+                  ? copy.secondaryCta.label
+                  : "See Groomer Benefits"}
               </Link>
             </div>
           </div>
