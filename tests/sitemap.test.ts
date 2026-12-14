@@ -7,10 +7,12 @@ test("flat sitemap is not shadowed by a static public/sitemap.xml", () => {
   assert.equal(existsSync("public/sitemap.xml"), false);
 });
 
-test("sitemap route is flat, cached daily, and avoids 15s CMS fetches", () => {
+test("sitemap route is flat, renders per request, and avoids 15s CMS fetches", () => {
   const src = readFileSync("src/app/sitemap.ts", "utf8");
   assert.doesNotMatch(src, /export\s+(async\s+)?function\s+generateSitemaps\b/);
-  assert.match(src, /export const revalidate = 86400;/);
+  // A revalidate export makes Vercel ship /sitemap.xml as a frozen static file (vercel/next.js#99055).
+  assert.match(src, /export const dynamic = "force-dynamic";/);
+  assert.doesNotMatch(src, /export const revalidate\b/);
   assert.doesNotMatch(src, /\b(getBlogPosts|getMarketingPages)\(/);
 });
 
