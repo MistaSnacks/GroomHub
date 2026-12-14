@@ -10,7 +10,10 @@ import { CITY_INDEX_MIN_LISTINGS } from "@/lib/seo-utils";
 
 const BASE_URL = "https://groomlocal.com";
 
-export const revalidate = 86400;
+// Render per request. With `revalidate`, Vercel ships /sitemap.xml as a static file that only a
+// redeploy changes (https://github.com/vercel/next.js/issues/99055). The reads below come from
+// the daily, tag-expired data cache, so this costs no extra database traffic.
+export const dynamic = "force-dynamic";
 
 function lastModFrom(value: unknown): Date | undefined {
   if (typeof value === "string" && value) {
