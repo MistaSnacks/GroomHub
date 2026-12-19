@@ -14,7 +14,8 @@ import { FeaturedSection } from "@/components/featured-section";
 import { VisitingMobileGroomers } from "@/components/visiting-mobile-groomers";
 import { WaveDivider } from "@/components/wave-divider";
 import { CityStatsBlock } from "@/components/city-stats-block";
-import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS } from "@/lib/seo-utils";
+import { clampDescription, clampTitle } from "@/lib/seo-utils";
+import { shouldIndexMobileCity } from "@/lib/mobile-city-indexing";
 import { CityPricingSection } from "@/components/city-pricing-section";
 import { getCityPricingBreakdown } from "@/lib/city-pricing";
 import { jsonLd } from "@/lib/json-ld";
@@ -38,17 +39,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isValidStateSlug(state)) notFound();
 
   const stateAbbr = stateAbbrFromSlug(state);
-  const [cityData, listings] = await Promise.all([
+  const [cityData, listings, visiting] = await Promise.all([
     getCityBySlug(city, stateAbbr),
     getListingsByServiceTag("mobile-grooming", city, stateAbbr),
+    getMobileGroomersVisitingCity(city, stateAbbr),
   ]);
   if (!cityData && !getEnrichedCityContent(stateAbbr, city)) notFound();
 
   const cityName = cityData?.name ?? city.charAt(0).toUpperCase() + city.slice(1);
   const ogImage = `/api/og/city?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}&service=mobile`;
   const title = clampTitle(`Mobile Groomers in ${cityName}, ${stateAbbr}`);
-  const description = clampDescription(`Find mobile dog groomers in ${cityName}, ${stateAbbr}. At-home grooming with fully equipped vans, no car ride stress. Compare prices on GroomLocal.`);
-  const shouldIndex = listings.length >= CITY_INDEX_MIN_LISTINGS;
+  const hasAnyMobile = listings.length + visiting.length > 0;
+  const description = clampDescription(
+    hasAnyMobile
+      ? `Find mobile dog groomers serving ${cityName}, ${stateAbbr}. At-home grooming with equipped vans and no salon wait. Compare prices on GroomLocal.`
+      : `Find mobile dog groomers in ${cityName}, ${stateAbbr}. Browse local dog grooming options on GroomLocal.`,
+  );
+  const shouldIndex = shouldIndexMobileCity({
+    localMobileCount: listings.length,
+    visitingMobileCount: visiting.length,
+    cityTotalGroomers: cityData?.groomer_count ?? 0,
+  });
 
   return {
     title,
@@ -92,9 +103,16 @@ export default async function MobileGroomingCityPage({ params }: Props) {
 
   const cityName = cityData?.name ?? city.charAt(0).toUpperCase() + city.slice(1);
   const nearby = getNearbyCities(city, relatedCities, getMetroNeighborSlugs(city, stateAbbr), 6);
-  const faqs = buildMobileGroomingFaqs(cityName, stateAbbr, listings.length);
-  const hasListings = listings.length > 0;
+  const allMobileListings = [...listings, ...visiting];
+  const totalMobileCount = allMobileListings.length;
+  const faqs = buildMobileGroomingFaqs(cityName, stateAbbr, totalMobileCount);
+  const hasListings = totalMobileCount > 0;
   const guideLinks = guideLinksFor({ kind: "mobile-city" }, linkableSlugs);
+  const countLabel = listings.length > 0 && visiting.length > 0
+    ? `${listings.length} local mobile groomer${listings.length === 1 ? "" : "s"} plus ${visiting.length} serving ${metroName}`
+    : listings.length > 0
+      ? `${listings.length} mobile groomer${listings.length === 1 ? "" : "s"} found`
+      : `${visiting.length} mobile groomer${visiting.length === 1 ? "" : "s"} serving ${cityName}${metroName ? ` (${metroName})` : ""}`;
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -117,16 +135,16 @@ export default async function MobileGroomingCityPage({ params }: Props) {
             <>
               <p className="text-text-muted flex items-center gap-1.5">
                 <MapPin weight="fill" className="w-4 h-4 text-brand-secondary" />
-                {listings.length} mobile groomers found
+                {countLabel}
               </p>
               {guideLinks.map((link) => (
                 <GuideLinkSentence key={link.slug} link={link} source="mobile-city-guide" className="mt-2 text-sm text-text-muted leading-relaxed" />
               ))}
               <CityStatsBlock
               pose="mobile"
-                groomerCount={listings.length}
+                groomerCount={totalMobileCount}
                 metroCityCount={getMetroNeighbors(city, stateAbbr).length + 1}
-                serviceCount={new Set(listings.flatMap((l) => l.service_tags ?? [])).size}
+                serviceCount={new Set(allMobileListings.flatMap((l) => l.service_tags ?? [])).size}
                 lastUpdated={new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
               />
             </>
@@ -142,12 +160,27 @@ export default async function MobileGroomingCityPage({ params }: Props) {
 
           <section className="bg-bg flex-1">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 w-full">
-              <CityListingsClient
-                listings={listings}
-                heading={`Mobile Groomers in ${cityName}`}
-                preFilterService="mobile-grooming"
-              />
+              {listings.length > 0 && (
+                <CityListingsClient
+                  listings={listings}
+                  heading={`Mobile Groomers in ${cityName}`}
+                  preFilterService="mobile-grooming"
+                />
+              )}
               <VisitingMobileGroomers listings={visiting} cityName={cityName} metroName={metroName} />
+              {listings.length === 0 && (
+                <div className="mt-8 rounded-xl border border-border bg-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <p className="text-sm text-text-muted">
+                    Want to compare salon options too? Browse all listed groomers in {cityName}, {stateAbbr}.
+                  </p>
+                  <Link
+                    href={buildCityPath(state, city)}
+                    className="text-sm font-semibold text-brand-accent underline hover:text-brand-primary shrink-0"
+                  >
+                    All dog groomers in {cityName}
+                  </Link>
+                </div>
+              )}
             </div>
           </section>
 
@@ -238,7 +271,7 @@ export default async function MobileGroomingCityPage({ params }: Props) {
         dangerouslySetInnerHTML={{
           __html: jsonLd(
             serviceCityPageSchema(
-              listings,
+              allMobileListings,
               cityName,
               stateAbbr,
               buildServiceCityPath("mobile-grooming", state, city),
