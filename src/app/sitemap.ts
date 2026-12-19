@@ -7,6 +7,8 @@ import { getSitemapBlogPosts } from "@/lib/blog";
 import { harvestedPricesFor } from "@/lib/harvested-prices";
 import { profileIndexing, SEARCH_KEEP_SLUGS } from "@/lib/profile-indexing";
 import { CITY_INDEX_MIN_LISTINGS } from "@/lib/seo-utils";
+import { visitsCityViaMetro } from "@/lib/metro-clusters";
+import { shouldIndexMobileCity } from "@/lib/mobile-city-indexing";
 
 const BASE_URL = "https://groomlocal.com";
 
@@ -139,8 +141,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }));
 
+  const mobileMetroListings = listings.filter(
+    (listing) => listing.service_metro && listing.service_tags.includes("mobile-grooming"),
+  );
+
   const mobileCityPages: MetadataRoute.Sitemap = cities
-    .filter((city) => (aggs.get(cityKey(city.state_abbr, city.slug))?.mobile ?? 0) >= CITY_INDEX_MIN_LISTINGS)
+    .filter((city) => {
+      const localMobileCount = aggs.get(cityKey(city.state_abbr, city.slug))?.mobile ?? 0;
+      const visitingMobileCount = mobileMetroListings.filter((listing) =>
+        visitsCityViaMetro(listing, city.slug, city.state_abbr),
+      ).length;
+      return shouldIndexMobileCity({
+        localMobileCount,
+        visitingMobileCount,
+        cityTotalGroomers: city.groomer_count,
+      });
+    })
     .map((city) => ({
       url: `${BASE_URL}/mobile-grooming/${stateSlugFromAbbr(city.state_abbr)}/${city.slug}`,
       lastModified: maxLastMod(aggs.get(cityKey(city.state_abbr, city.slug))?.lastMods ?? []),

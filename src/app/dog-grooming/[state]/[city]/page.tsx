@@ -15,6 +15,7 @@ import { cityPageSchema } from "@/lib/schema";
 import { WaveDivider } from "@/components/wave-divider";
 import { AdSlot, ADS_ENABLED } from "@/components/ad-slot";
 import { clampDescription, clampTitle, CITY_INDEX_MIN_LISTINGS, SEO_FROZEN_PATHS } from "@/lib/seo-utils";
+import { shouldIndexMobileCity } from "@/lib/mobile-city-indexing";
 import { CityStatsBlock } from "@/components/city-stats-block";
 import { CityPricingSection } from "@/components/city-pricing-section";
 import { CityPublishedPricesSection } from "@/components/city-published-prices";
@@ -128,7 +129,12 @@ export default async function CityPage({ params }: CityPageProps) {
   const hasMobile = visiting.length > 0 || listings.some((l) => l.service_tags.includes("mobile-grooming"));
   const frozen = SEO_FROZEN_PATHS.has(buildCityPath(state, city));
   const showCat = !frozen && listings.filter((listing) => listing.service_tags.includes("cat-grooming")).length >= CITY_INDEX_MIN_LISTINGS;
-  const showMobile = !frozen && listings.filter((listing) => listing.service_tags.includes("mobile-grooming")).length >= CITY_INDEX_MIN_LISTINGS;
+  const localMobileCount = listings.filter((listing) => listing.service_tags.includes("mobile-grooming")).length;
+  const showMobile = !frozen && shouldIndexMobileCity({
+    localMobileCount,
+    visitingMobileCount: visiting.length,
+    cityTotalGroomers: listings.length,
+  });
   const guideLinks = guideLinksFor({ kind: "city", state: stateAbbr, citySlug: city, cityName, hasMobile }, linkableSlugs);
 
   const publishedPrices = cityPublishedPrices(stateAbbr, city);
